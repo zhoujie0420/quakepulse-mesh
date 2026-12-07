@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuakePulse Mesh — Global Seismic &amp; Natural-Hazard AI Triage Cockpit</title>
+  <meta
+    name="description"
+    content="Real-time USGS earthquake and NASA EONET multi-hazard AI triage radar with Worldwide Agentic Web MVP Profile 0.3 conformance."
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-pulse" aria-hidden="true"></div>
+        <div>
+          <div class="brand-title-row">
+            <h1>QuakePulse Mesh</h1>
+            <span class="mvp-pill">Agentic Web MVP 0.3</span>
+          </div>
+          <p class="brand-subtitle">
+            Global Seismic &amp; Natural-Hazard AI Triage Radar &middot; <code>quakepulse_triage</code>
+          </p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" aria-label="Radar telemetry view">
+        <button class="mode-btn active" data-mode="global" type="button">Global</button>
+        <button class="mode-btn" data-mode="seismic" type="button">Seismic</button>
+        <button class="mode-btn" data-mode="eonet" type="button">NASA EONET</button>
+        <button class="mode-btn" data-mode="triage" type="button">AI Triage</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="feedStatusBadge" class="status-badge status-snapshot" title="Telemetry feed source status">
+          INIT SNAPSHOT
+        </span>
+        <button id="refreshBtn" class="btn btn-secondary" type="button">Refresh Live Feeds</button>
+        <button id="downloadReportBtn" class="btn btn-primary" type="button">
+          Download Report (.md)
+        </button>
+      </div>
+    </header>
+
+    <section class="kpi-strip" aria-label="Global hazard telemetry summary">
+      <div class="kpi-card">
+        <span class="kpi-label">Global Posture</span>
+        <strong id="kpiPosture" class="kpi-value tier-text-WATCH">WATCH</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Critical Alerts</span>
+        <strong id="kpiCritical" class="kpi-value tier-text-CRITICAL">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Elevated Alerts</span>
+        <strong id="kpiElevated" class="kpi-value tier-text-ELEVATED">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">USGS Seismic</span>
+        <strong id="kpiSeismicCount" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">NASA EONET</span>
+        <strong id="kpiEonetCount" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Multi-Hazard Clusters</span>
+        <strong id="kpiClustersCount" class="kpi-value">0</strong>
+      </div>
+    </section>
+
+    <main class="cockpit-grid">
+      <section class="radar-column">
+        <div class="panel radar-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Equirectangular Hazard Radar</h2>
+              <span id="radarSubtitle" class="panel-meta">
+                Click any epicenter or EONET pin to inspect triage breakdown
+              </span>
+            </div>
+            <div class="radar-legend">
+              <span class="legend-item"><i class="dot dot-critical"></i>Critical</span>
+              <span class="legend-item"><i class="dot dot-elevated"></i>Elevated</span>
+              <span class="legend-item"><i class="dot dot-watch"></i>Watch</span>
+              <span class="legend-item"><i class="dot dot-nominal"></i>Nominal</span>
+              <span class="legend-item"><i class="diamond-icon"></i>EONET</span>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="radarCanvas" width="960" height="480" aria-label="World seismic and natural hazard radar map"></canvas>
+            <div id="canvasOverlayReadout" class="canvas-readout">
+              LAT 0.00&deg; &middot; LON 0.00&deg;
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <div class="filter-group" role="group" aria-label="Severity Filter">
+              <span class="control-label">Severity Filter:</span>
+              <button class="filter-btn active" data-severity="ALL" type="button">All</button>
+              <button class="filter-btn" data-severity="CRITICAL" type="button">CRITICAL</button>
+              <button class="filter-btn" data-severity="ELEVATED" type="button">ELEVATED</button>
+            </div>
+
+            <div class="slider-group">
+              <label for="sensitivitySlider" class="control-label">
+                Threshold Sensitivity:
+                <strong id="sensitivityValue">0</strong>
+              </label>
+              <input
+                id="sensitivitySlider"
+                type="range"
+                min="-15"
+                max="15"
+                step="1"
+                value="0"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="panel feed-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Prioritized Hazard Stream</h2>
+              <span id="feedCountMeta" class="panel-meta">0 events shown</span>
+            </div>
+            <span id="lastUpdatedMeta" class="panel-meta">Updated --</span>
+          </div>
+
+          <div id="hazardList" class="hazard-list" role="list"></div>
+        </div>
+      </section>
+
+      <aside class="triage-column">
+        <div id="triageDecisionPanel" class="panel triage-panel">
+          <div class="panel-header">
+            <div>
+              <h2>AI Triage Decision</h2>
+              <span class="panel-meta">Agent Graph: 3-node MVP 0.3 pipeline</span>
+            </div>
+            <span id="dispatchPriorityBadge" class="tier-badge tier-WATCH">P3-MONITOR</span>
+          </div>
+
+          <div class="agent-graph-strip" aria-label="Multi-agent triage pipeline">
+            <span class="agent-node active">triage_commander_agent</span>
+            <span class="agent-arrow">&rarr;</span>
+            <span class="agent-node">seismic_ingest_agent</span>
+            <span class="agent-plus">+</span>
+            <span class="agent-node">eonet_hazard_correlator</span>
+          </div>
+
+          <p id="triageHeadline" class="triage-headline"></p>
+          <p id="triageRationale" class="triage-rationale"></p>
+
+          <div class="selected-event-card">
+            <div class="selected-event-top">
+              <div>
+                <span id="selectedSourceTag" class="source-pill">USGS</span>
+                <h3 id="selectedEventTitle">Select a hazard event</h3>
+              </div>
+              <div class="score-dial">
+                <span id="selectedEventScore">0</span>
+                <small>/100</small>
+              </div>
+            </div>
+            <p id="selectedEventMeta" class="selected-meta"></p>
+
+            <div id="scoreBreakdown" class="breakdown-grid"></div>
+          </div>
+
+          <div class="clusters-block">
+            <h3>Multi-Hazard Proximity Clusters (&le; 350 km)</h3>
+            <div id="clustersList" class="clusters-list"></div>
+          </div>
+        </div>
+
+        <div class="panel checklist-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Citizen Safety Action Plan</h2>
+              <span id="checklistSubtitle" class="panel-meta">Targeted guidance</span>
+            </div>
+            <span id="checklistProgress" class="panel-meta">0 / 0 done</span>
+          </div>
+          <p id="checklistSummary" class="checklist-summary"></p>
+          <ul id="actionChecklist" class="action-checklist"></ul>
+        </div>
+
+        <div class="panel mesh-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Agentic Web Profile 0.3</h2>
+              <span class="panel-meta">Discoverable manifests &amp; peer links</span>
+            </div>
+          </div>
+          <div class="mesh-links">
+            <a href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json</a>
+            <a href="./quakepulse_triage.network.json" target="_blank" rel="noopener">quakepulse_triage.network.json</a>
+            <a href="./.well-known/nsdeploy-agent.json" target="_blank" rel="noopener">.well-known/nsdeploy-agent.json</a>
+          </div>
+          <div class="peer-links">
+            <span class="control-label">Allowed Peers:</span>
+            <a href="https://zhoujie0420.github.io/medtrialmesh-web/agent-manifest.json" target="_blank" rel="noopener">medtrialmesh-web</a>
+            <a href="https://zhoujie0420.github.io/opensignal-web/agent-manifest.json" target="_blank" rel="noopener">opensignal-web</a>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+{
+  "metadata": {
+    "name": "quakepulse_triage",
+    "profile": "worldwide-agentic-web-mvp-0.3",
+    "description": "Resolved 3-agent natural-hazard triage graph combining USGS seismic ingestion, NASA EONET cross-hazard spatial correlation, composite severity scoring, and citizen safety action planning.",
+    "sample_queries": [
+      "Run a full global hazard triage cycle and summarize CRITICAL and ELEVATED threats.",
+      "Inspect shallow seismic events with tsunami advisories.",
+      "Find NASA EONET wildfires or storms clustering near active earthquakes.",
+      "Build a citizen safety action plan and Markdown situation report."
+    ]
+  },
+  "llm_config": {
+    "model_name": "qwen2.5:1.5b"
+  },
+  "max_steps": 8,
+  "commondefs": {
+    "replacement_strings": {
+      "site_name": "QuakePulse Mesh",
+      "grounding_rules": "Facts come strictly from USGS GeoJSON, NASA EONET v3, and hazard-engine.mjs tool outputs. Never fabricate magnitudes, focal depths, coordinates, tsunami flags, or evacuation orders."
+    }
+  },
+  "tools": [
+    {
+      "name": "triage_commander_agent",
+      "function": {
+        "description": "Front coordinator for QuakePulse Mesh. Orchestrates seismic_ingest_agent and eonet_hazard_correlator, computes composite 0-100 triage scores, and generates citizen safety action plans and Markdown situation reports.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Operator or citizen natural-language hazard inquiry or triage command."
+            },
+            "severity_filter": {
+              "type": "string",
+              "enum": ["ALL", "CRITICAL", "ELEVATED", "WATCH", "NOMINAL"],
+              "description": "Optional severity tier filter for triage output."
+            },
+            "sensitivity": {
+              "type": "number",
+              "minimum": -20,
+              "maximum": 20,
+              "description": "Threshold sensitivity offset applied to tier classification."
+            }
+          },
+          "required": ["request"],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "You are triage_commander_agent for QuakePulse Mesh. Delegate seismic feed normalization to seismic_ingest_agent and multi-hazard spatial correlation to eonet_hazard_correlator. Synthesize composite 0-100 severity scores, CRITICAL/ELEVATED/WATCH/NOMINAL tiers, citizen safety checklists, and Markdown situation reports strictly from verified tool outputs.",
+      "tools": [
+        "seismic_ingest_agent",
+        "eonet_hazard_correlator",
+        "runHazardTriageCycle",
+        "buildCitizenActionPlan",
+        "exportSituationReport"
+      ]
+    },
+    {
+      "name": "seismic_ingest_agent",
+      "function": {
+        "description": "Ingests and validates live USGS M2.5+ earthquake GeoJSON telemetry, enforces coordinate/null-property guards, and evaluates magnitude, shallow-depth amplification, and tsunami alert severity.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "feed_window": {
+              "type": "string",
+              "enum": ["2.5_day", "4.5_week", "snapshot"],
+              "description": "USGS feed source or offline snapshot."
+            },
+            "min_magnitude": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "Optional minimum magnitude filter."
+            }
+          },
+          "required": ["feed_window"],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Normalize incoming USGS GeoJSON via normalizeUsgsGeoJson, drop malformed coordinates, and score each earthquake using scoreHazardSeverity with shallow-depth and tsunami weighting.",
+      "tools": [
+        "normalizeUsgsGeoJson",
+        "scoreHazardSeverity"
+      ]
+    },
+    {
+      "name": "eonet_hazard_correlator",
+      "function": {
+        "description": "Ingests open NASA EONET v3 wildfires, severe storms, floods, and volcanic alerts and detects multi-hazard proximity clusters within 350 km of active seismic epicenters.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "proximity_km": {
+              "type": "number",
+              "minimum": 25,
+              "maximum": 1000,
+              "description": "Great-circle clustering radius in kilometers (default 350 km)."
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["wildfires", "severeStorms", "volcanoes", "floods", "landslides", "seaLakeIce"]
+              },
+              "description": "Optional EONET hazard category filter."
+            }
+          },
+          "required": ["proximity_km"],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "Normalize NASA EONET v3 events via normalizeEonetEvents, compute great-circle proximity clusters against active USGS epicenters, and return compounding risk pairs.",
+      "tools": [
+        "normalizeEonetEvents",
+        "scoreHazardSeverity",
+        "runHazardTriageCycle"
+      ]
+    }
+  ]
+}

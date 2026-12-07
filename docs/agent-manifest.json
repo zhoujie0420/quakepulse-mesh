@@ -1,0 +1,119 @@
+{
+  "brand": "QuakePulse Mesh — Real-Time Global Seismic & Natural-Hazard AI Triage Network",
+  "networks": [
+    {
+      "name": "quakepulse_triage",
+      "front_man": "triage_commander_agent",
+      "hocon": "./quakepulse_triage.network.json",
+      "description": "Multi-agent browser-native natural-hazard triage hub fusing live USGS M2.5+ earthquake telemetry and NASA EONET v3 global wildfires, storms, floods, and volcanoes into scored alerts and citizen safety plans.",
+      "tags": [
+        "agentified-website",
+        "open-agentic-web",
+        "seismic-triage",
+        "disaster-response",
+        "nasa-eonet",
+        "usgs"
+      ],
+      "sample_queries": [
+        "Run a global seismic and NASA EONET multi-hazard triage cycle right now.",
+        "Which active earthquakes have tsunami advisories or shallow-depth amplification?",
+        "Detect cross-hazard proximity clusters where wildfires or storms overlap seismic zones.",
+        "Generate a citizen safety action plan and Markdown situation report for the top hazard."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "supported_providers": [
+      {
+        "id": "local-deterministic",
+        "name": "Zero-Key Local Hazard Triage Engine (Instant Browser Execution)",
+        "base_url": ""
+      },
+      {
+        "id": "otari",
+        "name": "Mozilla Otari (BYOK)",
+        "base_url": "https://api.otari.ai/api/v1"
+      },
+      {
+        "id": "openai",
+        "name": "OpenAI Compatible (BYOK)",
+        "base_url": "https://api.openai.com/v1"
+      },
+      {
+        "id": "openrouter",
+        "name": "OpenRouter (BYOK)",
+        "base_url": "https://openrouter.ai/api/v1"
+      },
+      {
+        "id": "ollama",
+        "name": "Local Ollama (Zero Cloud Cost)",
+        "base_url": "http://127.0.0.1:11434/v1"
+      }
+    ]
+  },
+  "allowed_peers": [
+    "https://zhoujie0420.github.io/medtrialmesh-web/agent-manifest.json",
+    "https://zhoujie0420.github.io/opensignal-web/agent-manifest.json"
+  ],
+  "peer_policy": {
+    "mode": "consent-required",
+    "deny_origins": [],
+    "note": "Contacts peer agent-manifest.json endpoints only with explicit operator consent. Never forwards API keys or private telemetry to peer origins."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "quakepulse_triage",
+    "front_man": "triage_commander_agent",
+    "available": false,
+    "reason": "Static GitHub Pages deployment; deterministic triage tools execute locally in the visitor browser via hazard-engine.mjs."
+  },
+  "theme": {
+    "primary": "#38bdf8",
+    "critical": "#ff3b5c",
+    "elevated": "#f59e0b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "quakepulse_triage",
+        "front_man": "triage_commander_agent",
+        "aliases": [
+          "quakepulse_triage",
+          "triage_commander_agent"
+        ],
+        "url": "quakepulse_triage"
+      }
+    ],
+    "imports": [
+      "https://zhoujie0420.github.io/medtrialmesh-web/agent-manifest.json",
+      "https://zhoujie0420.github.io/opensignal-web/agent-manifest.json"
+    ],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./hazard-engine.mjs",
+    "agentTools": [
+      "normalizeUsgsGeoJson",
+      "normalizeEonetEvents",
+      "scoreHazardSeverity",
+      "runHazardTriageCycle",
+      "buildCitizenActionPlan",
+      "exportSituationReport"
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "protocol": "nsdeploy-agent/v1",
+  "manifest": "/agent-manifest.json",
+  "profile": "worldwide-agentic-web-mvp-0.3"
+}
